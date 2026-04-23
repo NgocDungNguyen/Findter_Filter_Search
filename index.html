@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tag Filter Configuration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .custom-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .sf-chip {
+            transition: all 0.15s ease;
+        }
+        .sf-chip:hover {
+            transform: translateY(-1px);
+        }
+        .product-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(0,0,0,0.15);
+        }
+        .filter-value-item {
+            transition: all 0.25s ease;
+        }
+        .filter-value-item.hidden-by-search {
+            display: none !important;
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease forwards;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 30px; }
+        }
+        .clear-text-animate {
+            animation: slideDown 0.15s ease forwards;
+        }
+        .preview-search-wrapper {
+            position: relative;
+        }
+        .preview-search-wrapper .clear-icon-inside {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #9ca3af;
+            font-size: 10px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.15s ease;
+            background: rgba(156, 163, 175, 0.2);
+        }
+        .preview-search-wrapper.has-value .clear-icon-inside {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .preview-search-wrapper.has-value input {
+            padding-right: 28px;
+        }
+        .source-dropdown-group-title {
+            font-size: 10px;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 8px 12px 4px;
+            background: #f9fafb;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .source-option:hover:not(:disabled) {
+            background-color: #f3f4f6;
+        }
+        .source-option.selected {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+        }
+        .source-option:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        /* Preview value items */
+        .preview-value-item {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .preview-value-item.is-hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            position: absolute;
+            visibility: hidden;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="fixed top-4 left-4 z-50 flex gap-2">
+        <button id="enter-storefront-btn" class="px-4 py-2 bg-zinc-800 text-white rounded-md text-sm font-semibold shadow-lg hover:bg-zinc-700 transition-colors">Enter StoreFront</button>
+        <button id="back-filter-btn" class="hidden px-4 py-2 bg-white text-zinc-800 border border-gray-300 rounded-md text-sm font-semibold shadow-lg hover:bg-gray-50 transition-colors">Back to Filter setup</button>
+    </div>
+
+    <!-- SETUP VIEW -->
+    <div id="setup-view" class="bg-white w-full max-w-4xl rounded-xl custom-shadow overflow-hidden flex flex-col border border-gray-200">
+        <!-- Header -->
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-white">
+            <div class="flex items-center space-x-2">
+                <span class="font-semibold text-gray-800">Tag</span>
+                <i class="fas fa-info-circle text-gray-400 text-sm cursor-pointer hover:text-gray-600"></i>
+            </div>
+            <button class="text-gray-400 hover:text-gray-600 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="flex flex-1 overflow-hidden">
+            <!-- LEFT PANEL -->
+            <div class="w-2/3 p-5 overflow-y-auto space-y-6">
+                <!-- FILTER OPTION BOX -->
+                <div class="border border-gray-200 rounded-lg p-4 space-y-5">
+                    <h3 class="font-bold text-gray-800 text-sm">Filter option</h3>
+                    
+                    <!-- Source -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-medium text-gray-600">Source</label>
+                        <div class="relative">
+                            <button id="source-dropdown-btn" type="button" 
+                                    class="w-full border border-gray-300 rounded-md py-1.5 px-3 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 flex items-center justify-between hover:border-gray-400 transition-colors">
+                                <span id="source-dropdown-label">Tag</span>
+                                <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+                            </button>
+                            <div id="source-dropdown-menu" class="hidden absolute z-30 mt-1 w-full bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 overflow-hidden">
+                                <div class="max-h-72 overflow-y-auto py-1">
+                                    <!-- Standard Group -->
+                                    <div class="source-dropdown-group-title">Standard</div>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Availability" data-category="Standard" data-types="Box,Check List">
+                                        <span>Availability</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Standard</span>
+                                    </button>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Collection" data-category="Standard">
+                                        <span>Collection</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Standard</span>
+                                    </button>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Product Category" data-category="Standard">
+                                        <span>Product Category</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Standard</span>
+                                    </button>
+                                    <button type="button" class="source-option selected w-full text-left px-3 py-2 flex justify-between items-center" data-value="Tag" data-category="Standard">
+                                        <span>Tag</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Standard</span>
+                                    </button>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Price" data-category="Standard" data-types="Check List,Slider">
+                                        <span>Price</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Standard</span>
+                                    </button>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Vendor" data-category="Standard">
+                                        <span>Vendor</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Standard</span>
+                                    </button>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Product Type" data-category="Standard">
+                                        <span>Product Type</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Standard</span>
+                                    </button>
+                                    
+                                    <!-- Product Variant Group -->
+                                    <div class="source-dropdown-group-title">Product Variant</div>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Color" data-category="Product Variant">
+                                        <span>Color</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Product Variant</span>
+                                    </button>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center" data-value="Size" data-category="Product Variant">
+                                        <span>Size</span>
+                                        <span class="text-[11px] text-gray-400 ml-2">Product Variant</span>
+                                    </button>
+                                    
+                                    <!-- Metafield Group -->
+                                    <div class="source-dropdown-group-title">Metafield</div>
+                                    <button type="button" class="source-option w-full text-left px-3 py-2 flex justify-between items-center text-gray-400 cursor-not-allowed" disabled>
+                                        <span>Metafield (Coming Soon)</span>
+                                        <span class="text-[11px] text-gray-300 ml-2">Metafield</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Label -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-medium text-gray-600">Label</label>
+                        <div class="relative">
+                            <input type="text" value="Tag" id="label-field" 
+                                   class="w-full border border-gray-300 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400">3/40</span>
+                        </div>
+                    </div>
+
+                    <!-- Display Type + Collapse Options -->
+                    <div id="advanced-options" class="space-y-4 pt-2 border-t border-gray-100">
+                        <div class="space-y-1">
+                            <label class="block text-xs font-medium text-gray-600 flex items-center">
+                                Display type 
+                                <i class="fas fa-question-circle ml-1 text-gray-400 text-[10px]"></i>
+                            </label>
+                            <div class="relative">
+                                <select id="display-type-select" 
+                                        class="w-full border border-gray-300 rounded-md py-1.5 px-3 text-sm appearance-none bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    <option value="Box">Box</option>
+                                    <option value="Check List">Check List</option>
+                                    <option value="Slider">Slider</option>
+                                    <option value="Image Swatch">Image Swatch</option>
+                                    <option value="Color Swatch">Color Swatch</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="collapse-options" class="flex flex-wrap gap-x-6 gap-y-2">
+                            <label class="flex items-center text-xs text-gray-700 cursor-pointer hover:text-gray-900" id="collapse-desktop-label">
+                                <input type="checkbox" id="collapse-desktop" class="w-3 h-3 border-gray-300 rounded text-blue-600 mr-2 focus:ring-blue-500">Collapse on Desktop
+                            </label>
+                            <label class="flex items-center text-xs text-gray-700 cursor-pointer hover:text-gray-900" id="collapse-mobile-label">
+                                <input type="checkbox" id="collapse-mobile" class="w-3 h-3 border-gray-300 rounded text-blue-600 mr-2 focus:ring-blue-500">Collapse on Mobile
+                            </label>
+                            <label class="flex items-center text-xs text-gray-700 cursor-pointer hover:text-gray-900" id="search-in-filter-label">
+                                <input type="checkbox" id="search-in-filter" class="w-3 h-3 border-gray-300 rounded text-blue-600 mr-2 focus:ring-blue-500">Search In Filter
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FILTER VALUES SECTION -->
+                <div id="filter-values-section" class="border border-gray-200 rounded-lg p-4 space-y-3 hidden">
+                    <h3 class="font-bold text-gray-800 text-sm">Filter Values</h3>
+                    
+                    <div class="space-y-1">
+                        <label class="block text-xs font-medium text-gray-600">Select filter value</label>
+                        <div class="relative">
+                            <select id="filter-value-select" class="w-full border border-gray-300 rounded-md py-1.5 px-3 text-sm appearance-none bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                <option value="all">All Filter Values</option>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p id="filter-description" class="text-[11px] text-gray-500 leading-relaxed hidden"></p>
+
+                    <div class="space-y-1 pt-1">
+                        <label class="block text-xs font-medium text-gray-600 flex items-center">Option select 
+                            <i class="fas fa-question-circle ml-1 text-gray-400 text-[10px]"></i>
+                        </label>
+                        <div class="relative">
+                            <select id="option-select" class="w-full border border-gray-300 rounded-md py-1.5 px-3 text-sm appearance-none bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                <option value="multiple">Multiple</option>
+                                <option value="single">Single</option>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="match-options" class="flex items-center space-x-6 py-1">
+                        <span class="text-xs font-medium text-gray-600">Result must match:</span>
+                        <div class="flex items-center space-x-4">
+                            <label class="flex items-center text-xs text-gray-700 cursor-pointer">
+                                <input type="radio" name="match" class="w-4 h-4 text-zinc-800 border-gray-300 focus:ring-zinc-800"><span class="ml-2">All values</span>
+                            </label>
+                            <label class="flex items-center text-xs text-gray-700 cursor-pointer">
+                                <input type="radio" name="match" checked class="w-4 h-4 text-zinc-800 border-gray-300 focus:ring-zinc-800"><span class="ml-2">Any value</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: Preview -->
+            <div class="w-1/3 border-l border-gray-200 bg-gray-50 flex flex-col">
+                <div class="px-4 py-3 flex items-center justify-center border-b border-gray-100 bg-white relative">
+                    <span class="text-xs font-bold text-gray-700">Preview</span>
+                    <button class="text-xs text-blue-600 font-medium absolute right-4 hover:text-blue-700">Hide</button>
+                </div>
+                <div class="p-4 flex-1 overflow-y-auto preview-container">
+                    <div class="bg-[#f0f7ff] border border-[#d6eaff] rounded-lg p-3 flex items-start space-x-3 relative mb-6">
+                        <i class="fas fa-info-circle text-blue-600 mt-0.5 text-xs"></i>
+                        <div class="text-[11px] text-[#2c4e7d] pr-4">
+                            Got a design request? <a href="#" class="text-blue-600 underline">Let us know</a> or 
+                            <a href="#" class="text-blue-600 underline">Book a call with us!</a>
+                        </div>
+                        <button class="absolute top-2 right-2 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times text-[10px]"></i>
+                        </button>
+                    </div>
+                    <div id="preview-box" class="bg-white border border-gray-200 rounded p-4 min-h-[320px] shadow-sm overflow-x-hidden"></div>
+                    <div class="mt-4 space-y-1">
+                        <p class="text-[11px] text-gray-500">Note: The preview is for display purposes only.</p>
+                        <i class="fas fa-question-circle text-gray-400 text-[12px]"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end space-x-2 bg-gray-50">
+            <button class="px-4 py-1.5 border border-gray-300 rounded text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors">Cancel</button>
+            <button id="save-btn" class="px-4 py-1.5 bg-zinc-800 border border-zinc-800 rounded text-sm font-medium text-white hover:bg-zinc-700 transition-colors">Save</button>
+        </div>
+    </div>
+
+    <!-- STOREFRONT VIEW -->
+    <div id="storefront-view" class="hidden w-full max-w-[1500px] bg-white rounded-xl custom-shadow overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
+            <div>
+                <div class="text-lg font-semibold text-gray-900">StoreFront</div>
+                <div id="storefront-subtitle" class="text-xs text-gray-500">Previewing current filter setup</div>
+            </div>
+            <button id="storefront-refresh" class="px-3 py-2 text-sm font-medium text-zinc-700 border border-gray-300 rounded-md bg-white hover:bg-gray-50 transition-colors">Refresh</button>
+        </div>
+        <div class="grid grid-cols-[280px_minmax(0,1fr)] min-h-[760px]">
+            <aside id="storefront-filter-bar" class="border-r border-gray-200 bg-white p-5 overflow-y-auto"></aside>
+            <main class="bg-gray-50 p-5 overflow-y-auto">
+                <div class="flex items-center justify-between mb-5 text-sm">
+                    <div id="storefront-product-count" class="text-gray-700 font-medium">12 Products</div>
+                    <div class="flex gap-6 text-gray-700">
+                        <span>Show 12 <i class="fas fa-chevron-down text-[10px] ml-1"></i></span>
+                        <span>Alphabetically, A-Z <i class="fas fa-chevron-down text-[10px] ml-1"></i></span>
+                    </div>
+                </div>
+                <div id="storefront-active-filters" class="flex flex-wrap items-center gap-2 mb-6 text-sm"></div>
+                <div id="storefront-grid" class="grid grid-cols-4 gap-6"></div>
+            </main>
+        </div>
+    </div>
+
+    <input type="hidden" id="source-select" value="Tag">
+
+    <script>
+        // ============ DATA ============
+        const defaultSwatchPalette = ['#111827','#6b7280','#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#a16207','#84cc16','#14b8a6','#f43f5e','#7c3aed','#0f766e','#1d4ed8','#ea580c','#4b5563','#be123c'];
+        
+        const sourceValuesData = ['Cotton','Polyester','Wool','Silk','Linen','Denim','Leather','Nylon','Satin','Velvet','Cashmere','Spandex','Rayon','Canvas','Fleece','Jersey','Tweed','Suede','Mesh','Viscose'].map((v, i) => ({
+            name: v,
+            color: defaultSwatchPalette[i % defaultSwatchPalette.length],
+            image: ''
+        }));
+
+        // Source-specific sample data
+        const sourceSpecificData = {
+            'Availability': ['In Stock', 'Out of Stock', 'Pre-order', 'Backorder'],
+            'Collection': ['Summer Collection', 'Winter Sale', 'New Arrivals', 'Best Sellers', 'Clearance'],
+            'Product Category': ['Tops', 'Bottoms', 'Dresses', 'Accessories', 'Footwear', 'Outerwear'],
+            'Tag': sourceValuesData.map(v => v.name),
+            'Price': ['Under $25', '$25-$50', '$50-$100', '$100-$200', 'Over $200'],
+            'Vendor': ['Brand A', 'Brand B', 'Brand C', 'Brand D', 'Premium Brand'],
+            'Product Type': ['T-Shirt', 'Pants', 'Jacket', 'Sneakers', 'Bag', 'Hat'],
+            'Color': ['Red', 'Blue', 'Green', 'Black', 'White', 'Yellow', 'Purple', 'Orange', 'Pink', 'Gray'],
+            'Size': ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+        };
+
+        const productData = [
+            { id: 1, name: 'Premium Cotton T-Shirt', price: 29.99, image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300&h=400&fit=crop', tags: ['Cotton', 'Casual'] },
+            { id: 2, name: 'Silk Evening Dress', price: 189.00, image: 'https://images.unsplash.com/photo-1595777457589-9e5a66e0c2c2?w=300&h=400&fit=crop', tags: ['Silk', 'Elegant'] },
+            { id: 3, name: 'Denim Classic Jacket', price: 89.99, image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=300&h=400&fit=crop', tags: ['Denim', 'Casual'] },
+            { id: 4, name: 'Wool Blend Sweater', price: 65.00, image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=300&h=400&fit=crop', tags: ['Wool', 'Warm'] },
+            { id: 5, name: 'Linen Summer Shirt', price: 45.00, image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=300&h=400&fit=crop', tags: ['Linen', 'Summer'] },
+            { id: 6, name: 'Leather Belt Premium', price: 39.99, image: 'https://images.unsplash.com/photo-1624222247344-550fb60583bb?w=300&h=400&fit=crop', tags: ['Leather', 'Accessory'] },
+            { id: 7, name: 'Polyester Sports Top', price: 24.99, image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=300&h=400&fit=crop', tags: ['Polyester', 'Sports'] },
+            { id: 8, name: 'Velvet Blazer Elegant', price: 129.00, image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=300&h=400&fit=crop', tags: ['Velvet', 'Elegant'] },
+            { id: 9, name: 'Cashmere Soft Scarf', price: 55.00, image: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=300&h=400&fit=crop', tags: ['Cashmere', 'Accessory'] },
+            { id: 10, name: 'Satin Pajama Set', price: 49.99, image: 'https://images.unsplash.com/photo-1588112042229-fcf8acae96f7?w=300&h=400&fit=crop', tags: ['Satin', 'Sleepwear'] },
+            { id: 11, name: 'Nylon Running Shorts', price: 19.99, image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=300&h=400&fit=crop', tags: ['Nylon', 'Sports'] },
+            { id: 12, name: 'Rayon Flowy Blouse', price: 35.00, image: 'https://images.unsplash.com/photo-1564257631407-4deb1f99d992?w=300&h=400&fit=crop', tags: ['Rayon', 'Casual'] },
+        ];
+
+        // Display type restrictions per source
+        const displayTypeRestrictions = {
+            'Availability': ['Box', 'Check List'],
+            'Price': ['Check List', 'Slider']
+        };
+
+        // Sources that should hide Search In Filter
+        const noSearchInFilterSources = ['Availability', 'Price'];
+
+        // ============ STATE ============
+        const storefrontState = { selected: new Set(), searchTerms: {} };
+        let previewSearchTerm = '';
+        let currentSourceData = [];
+
+        // ============ DOM ELEMENTS ============
+        const sourceDropdownBtn = document.getElementById('source-dropdown-btn');
+        const sourceDropdownMenu = document.getElementById('source-dropdown-menu');
+        const sourceDropdownLabel = document.getElementById('source-dropdown-label');
+        const sourceSelect = document.getElementById('source-select');
+        const labelInput = document.getElementById('label-field');
+        const advancedOptions = document.getElementById('advanced-options');
+        const filterValuesSection = document.getElementById('filter-values-section');
+        const displayTypeSelect = document.getElementById('display-type-select');
+        const optionSelect = document.getElementById('option-select');
+        const searchInFilterCheckbox = document.getElementById('search-in-filter');
+        const searchInFilterLabel = document.getElementById('search-in-filter-label');
+        const previewBox = document.getElementById('preview-box');
+        const enterStorefrontBtn = document.getElementById('enter-storefront-btn');
+        const backFilterBtn = document.getElementById('back-filter-btn');
+        const setupView = document.getElementById('setup-view');
+        const storefrontView = document.getElementById('storefront-view');
+        const storefrontFilterBar = document.getElementById('storefront-filter-bar');
+        const storefrontGrid = document.getElementById('storefront-grid');
+        const storefrontActiveFilters = document.getElementById('storefront-active-filters');
+        const storefrontSubtitle = document.getElementById('storefront-subtitle');
+
+        // ============ CONFIG HELPERS ============
+        function getStorefrontConfig() {
+            return {
+                source: sourceSelect.value,
+                label: labelInput.value || 'Tag',
+                mode: optionSelect.value,
+                displayType: displayTypeSelect.value,
+                searchInFilter: searchInFilterCheckbox.checked
+            };
+        }
+
+        function getCurrentSourceData() {
+            const source = sourceSelect.value;
+            if (sourceSpecificData[source]) {
+                return sourceSpecificData[source].map((name, idx) => ({
+                    name: name,
+                    color: defaultSwatchPalette[idx % defaultSwatchPalette.length],
+                    image: ''
+                }));
+            }
+            return sourceValuesData;
+        }
+
+        function getRandomCount(isSmall = false) {
+            const counts = isSmall ? [3, 5, 15, 35, 100, 160] : [1001, 5023, 10034, 61002];
+            return counts[Math.floor(Math.random() * counts.length)];
+        }
+
+        function formatCount(num) {
+            return num.toLocaleString();
+        }
+
+        function updateDisplayTypeOptions(source) {
+            const restrictions = displayTypeRestrictions[source];
+            
+            [...displayTypeSelect.options].forEach(option => {
+                if (restrictions) {
+                    const allowed = restrictions.includes(option.value);
+                    option.disabled = !allowed;
+                    option.hidden = !allowed;
+                    if (!allowed && displayTypeSelect.value === option.value) {
+                        displayTypeSelect.value = restrictions[0];
+                    }
+                } else {
+                    option.disabled = false;
+                    option.hidden = false;
+                }
+            });
+        }
+
+        function updateSearchInFilterVisibility(source) {
+            if (noSearchInFilterSources.includes(source)) {
+                searchInFilterLabel.classList.add('hidden');
+                searchInFilterCheckbox.checked = false;
+            } else {
+                searchInFilterLabel.classList.remove('hidden');
+            }
+        }
+
+        // ============ PREVIEW RENDERING WITH SEARCH LOGIC ============
+        function updatePreview() {
+            const cfg = getStorefrontConfig();
+            const mainLabel = labelInput.value || 'TAG';
+            const displayType = displayTypeSelect.value;
+            const showSearchBar = searchInFilterCheckbox.checked && !noSearchInFilterSources.includes(cfg.source);
+            
+            currentSourceData = getCurrentSourceData();
+            
+            let html = '';
+
+            // Collapsible header
+            html += `
+                <div class="flex items-center text-[12px] font-bold text-gray-800 space-x-2 cursor-pointer mb-2" onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('i').classList.toggle('-rotate-90')">
+                    <i class="fas fa-chevron-down text-[10px] transition-transform"></i>
+                    <span class="uppercase">${mainLabel}</span>
+                </div>
+                <div class="ml-4 space-y-2 preview-content">
+            `;
+
+            // Search bar if enabled - WITH CLEAR FUNCTIONALITY
+            if (showSearchBar) {
+                const hasValue = previewSearchTerm && previewSearchTerm.length > 0;
+                html += `
+                    <div class="mb-3">
+                        <div class="preview-search-wrapper ${hasValue ? 'has-value' : ''}" id="preview-search-wrap">
+                            <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]"></i>
+                            <input type="text" id="preview-search-input" placeholder="Search in this Filter" 
+                                   value="${previewSearchTerm || ''}"
+                                   class="w-full border border-gray-200 rounded-md py-1.5 pl-7 pr-3 text-[10px] bg-gray-50 placeholder-gray-400 focus:outline-none focus:border-blue-400 focus:bg-white transition-all"
+                                   oninput="handlePreviewSearch(this.value)">
+                            <span class="clear-icon-inside" onclick="clearPreviewSearch()" title="Clear search">
+                                <i class="fas fa-times"></i>
+                            </span>
+                        </div>
+                        ${hasValue ? `
+                            <div class="flex justify-end mt-1 clear-text-animate">
+                                <button onclick="clearPreviewSearch()" class="text-[10px] text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
+                                    <span>Clear all</span>
+                                    <i class="fas fa-times text-[8px]"></i>
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // Render values based on display type with data attributes for filtering
+            const searchTerm = previewSearchTerm.toLowerCase();
+
+            if (displayType === 'Color Swatch' || displayType === 'Image Swatch') {
+                html += `<div class="grid grid-cols-4 gap-2" id="preview-values-container">`;
+                currentSourceData.forEach((item, idx) => {
+                    const isVisible = !searchTerm || item.name.toLowerCase().includes(searchTerm);
+                    html += `
+                        <div class="preview-value-item flex flex-col items-center gap-1 group cursor-pointer animate-fade-in ${!isVisible ? 'is-hidden' : ''}" 
+                             data-value-name="${item.name.toLowerCase()}" 
+                             data-preview-idx="${idx}"
+                             title="${item.name} (${formatCount(getRandomCount(true))})"
+                             style="animation-delay: ${idx * 20}ms">
+                            <div class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-gray-200 transition-all group-hover:scale-110 group-hover:ring-blue-400" style="background:${item.color}"></div>
+                            <span class="text-[9px] text-gray-600 truncate w-full text-center">${item.name}</span>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+            } else if (displayType === 'Box') {
+                html += `<div class="flex flex-wrap gap-2" id="preview-values-container">`;
+                currentSourceData.forEach((item, idx) => {
+                    const isVisible = !searchTerm || item.name.toLowerCase().includes(searchTerm);
+                    const count = formatCount(getRandomCount(true));
+                    html += `
+                        <button class="preview-value-item px-2.5 py-1 border border-gray-200 rounded-md text-[10px] text-gray-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 transition-all animate-fade-in ${!isVisible ? 'is-hidden' : ''}" 
+                                data-value-name="${item.name.toLowerCase()}"
+                                data-preview-idx="${idx}"
+                                style="animation-delay: ${idx * 20}ms">
+                            ${item.name} <span class="text-gray-400">(${count})</span>
+                        </button>
+                    `;
+                });
+                html += `</div>`;
+            } else if (displayType === 'Check List') {
+                html += `<div class="space-y-1.5" id="preview-values-container">`;
+                currentSourceData.forEach((item, idx) => {
+                    const isVisible = !searchTerm || item.name.toLowerCase().includes(searchTerm);
+                    const count = formatCount(getRandomCount(true));
+                    html += `
+                        <label class="preview-value-item flex items-center gap-2 text-[11px] text-gray-700 cursor-pointer hover:text-gray-900 group animate-fade-in ${!isVisible ? 'is-hidden' : ''}" 
+                               data-value-name="${item.name.toLowerCase()}"
+                               data-preview-idx="${idx}"
+                               style="animation-delay: ${idx * 20}ms">
+                            <input type="checkbox" class="w-3 h-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="truncate flex-1">${item.name}</span>
+                            <span class="text-[9px] text-gray-400">(${count})</span>
+                        </label>
+                    `;
+                });
+                html += `</div>`;
+            } else if (displayType === 'Slider') {
+                html += `
+                    <div class="space-y-3 pt-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] text-gray-500">$0</span>
+                            <div class="flex-1 relative">
+                                <div class="h-1 bg-gray-200 rounded-full">
+                                    <div class="h-1 bg-blue-500 rounded-full" style="width: 60%"></div>
+                                </div>
+                                <div class="absolute top-1/2 left-[60%] -translate-y-1/2 w-3 h-3 bg-white border-2 border-blue-500 rounded-full shadow cursor-pointer"></div>
+                            </div>
+                            <span class="text-[10px] text-gray-500">$200+</span>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-gray-400">
+                            <span>Min: $0</span>
+                            <span>Max: $200+</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+            previewBox.innerHTML = html;
+
+            // Re-bind events for preview search
+            bindPreviewSearchEvents();
+            
+            // Apply current search filter if exists
+            if (previewSearchTerm) {
+                applyPreviewFilter(previewSearchTerm);
+            }
+        }
+
+        function handlePreviewSearch(value) {
+            previewSearchTerm = value;
+            applyPreviewFilter(value);
+            
+            // Update clear button visibility
+            const wrap = document.getElementById('preview-search-wrap');
+            if (wrap) {
+                if (value.length > 0) {
+                    wrap.classList.add('has-value');
+                } else {
+                    wrap.classList.remove('has-value');
+                }
+            }
+        }
+
+        function applyPreviewFilter(searchText) {
+            const container = document.getElementById('preview-values-container');
+            if (!container) return;
+            
+            const items = container.querySelectorAll('.preview-value-item');
+            const searchTerm = searchText.toLowerCase();
+            
+            items.forEach(item => {
+                const valueName = item.dataset.valueName || '';
+                const isVisible = !searchTerm || valueName.includes(searchTerm);
+                
+                if (isVisible) {
+                    item.classList.remove('is-hidden');
+                    item.style.display = '';
+                    item.style.opacity = '1';
+                    item.style.transform = 'translateY(0)';
+                    item.style.position = '';
+                    item.style.visibility = '';
+                } else {
+                    item.classList.add('is-hidden');
+                    item.style.opacity = '0';
+                    item.style.transform = 'scale(0.95)';
+                    item.style.position = 'absolute';
+                    item.style.visibility = 'hidden';
+                }
+            });
+        }
+
+        function clearPreviewSearch() {
+            previewSearchTerm = '';
+            const input = document.getElementById('preview-search-input');
+            if (input) {
+                input.value = '';
+            }
+            
+            // Show ALL items immediately - this is the fix!
+            applyPreviewFilter('');
+            
+            // Update UI state
+            const wrap = document.getElementById('preview-search-wrap');
+            if (wrap) {
+                wrap.classList.remove('has-value');
+            }
+            
+            // Focus back to input
+            setTimeout(() => {
+                if (input) input.focus();
+            }, 50);
+        }
+
+        function bindPreviewSearchEvents() {
+            const wrap = document.getElementById('preview-search-wrap');
+            const input = document.getElementById('preview-search-input');
+            
+            if (wrap && input) {
+                // Initialize state
+                if (input.value.length > 0) {
+                    wrap.classList.add('has-value');
+                }
+            }
+        }
+
+        // ============ STOREFRONT RENDERING ============
+        function renderStorefront() {
+            const cfg = getStorefrontConfig();
+            storefrontSubtitle.textContent = `${cfg.label} • ${cfg.source}`;
+            
+            currentSourceData = getCurrentSourceData();
+            
+            let filterBarHtml = `
+                <div class="space-y-5">
+                    <div class="text-xl font-bold text-gray-900 mb-4">Filter By</div>
+                    
+                    <!-- Main Collection Search -->
+                    <div class="relative mb-5">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        <input type="text" id="collection-search" placeholder="Search in this Collection" 
+                               class="w-full border border-gray-300 rounded-lg py-2.5 pl-10 pr-10 text-sm bg-white search-input"
+                               oninput="handleCollectionSearch(this.value); toggleCollectionSearchIcon(this)">
+                        <span id="collection-clear-icon" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer text-gray-500 hover:bg-gray-300 transition-colors hidden" onclick="clearCollectionSearch()">
+                            <i class="fas fa-times text-xs"></i>
+                        </span>
+                    </div>
+                    
+                    <!-- Filter Section -->
+                    <div class="border-t border-gray-100 pt-4">
+                        <div class="text-sm font-semibold text-gray-900 mb-3">${cfg.label}</div>
+            `;
+
+            // Add search bar in filter if enabled and allowed
+            const showFilterSearch = cfg.searchInFilter && !noSearchInFilterSources.includes(cfg.source);
+            
+            if (showFilterSearch) {
+                const currentSearchTerm = storefrontState.searchTerms[cfg.source] || '';
+                const hasValue = currentSearchTerm && currentSearchTerm.length > 0;
+                
+                filterBarHtml += `
+                    <div class="mb-3">
+                        <div class="relative sf-search-wrapper ${hasValue ? 'has-value' : ''}">
+                            <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="filter-search-${cfg.source}" placeholder="Search in this Filter" 
+                                   value="${currentSearchTerm}"
+                                   class="w-full border border-gray-200 rounded-md py-2 pl-8 pr-8 text-xs bg-gray-50 placeholder-gray-400 search-input"
+                                   oninput="handleFilterSearch('${cfg.source}', this.value); toggleFilterSearchIcon(this, '${cfg.source}')">
+                            <span class="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer text-gray-500 hover:bg-gray-300 transition-colors ${hasValue ? '' : 'hidden'}" 
+                                  id="filter-clear-${cfg.source}"
+                                  onclick="clearFilterSearch('${cfg.source}')">
+                                <i class="fas fa-times text-[10px]"></i>
+                            </span>
+                        </div>
+                        ${hasValue ? `
+                            <div class="flex justify-end mt-1.5 clear-text-animate">
+                                <button onclick="clearFilterSearch('${cfg.source}')" class="text-[10px] text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
+                                    <span>Clear all</span>
+                                    <i class="fas fa-times text-[8px]"></i>
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // Render filter values
+            const searchTerm = (storefrontState.searchTerms[cfg.source] || '').toLowerCase();
+            const displayType = cfg.displayType;
+            
+            if (displayType === 'Color Swatch' || displayType === 'Image Swatch') {
+                filterBarHtml += `<div class="grid grid-cols-3 gap-2" id="filter-values-container">`;
+                currentSourceData.forEach((item, idx) => {
+                    const isVisible = !searchTerm || item.name.toLowerCase().includes(searchTerm);
+                    const isSelected = storefrontState.selected.has(`${cfg.source}:${idx}`);
+                    
+                    filterBarHtml += `
+                        <div class="filter-value-item flex flex-col items-center gap-1 cursor-pointer transition-all" 
+                             data-source="${cfg.source}" data-index="${idx}" data-value-name="${item.name.toLowerCase()}"
+                             onclick="toggleFilterValue('${cfg.source}', ${idx})"
+                             style="${isVisible ? '' : 'display:none'}">
+                            <div class="w-10 h-10 rounded-full border-2 ${isSelected ? 'border-zinc-800 ring-2 ring-zinc-800/20 scale-110' : 'border-white shadow'} transition-all hover:scale-105" style="background:${item.color}"></div>
+                            <span class="text-[10px] text-gray-700 text-center ${isSelected ? 'font-bold' : ''}">${item.name}</span>
+                        </div>
+                    `;
+                });
+                filterBarHtml += `</div>`;
+            } else if (displayType === 'Box') {
+                filterBarHtml += `<div class="flex flex-wrap gap-2" id="filter-values-container">`;
+                currentSourceData.forEach((item, idx) => {
+                    const isVisible = !searchTerm || item.name.toLowerCase().includes(searchTerm);
+                    const isSelected = storefrontState.selected.has(`${cfg.source}:${idx}`);
+                    const count = formatCount(getRandomCount(true));
+                    
+                    filterBarHtml += `
+                        <button class="filter-value-item sf-chip px-3 py-1.5 rounded-full border text-xs transition-all ${isSelected ? 'border-zinc-800 bg-zinc-800 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'}"
+                                data-source="${cfg.source}" data-index="${idx}" data-value-name="${item.name.toLowerCase()}"
+                                onclick="toggleFilterValue('${cfg.source}', ${idx})"
+                                style="${isVisible ? '' : 'display:none'}">
+                            ${item.name} <span class="${isSelected ? 'text-gray-300' : 'text-gray-400'} text-[10px]">(${count})</span>
+                        </button>
+                    `;
+                });
+                filterBarHtml += `</div>`;
+            } else if (displayType === 'Check List') {
+                filterBarHtml += `<div class="space-y-2" id="filter-values-container">`;
+                currentSourceData.forEach((item, idx) => {
+                    const isVisible = !searchTerm || item.name.toLowerCase().includes(searchTerm);
+                    const isSelected = storefrontState.selected.has(`${cfg.source}:${idx}`);
+                    const count = formatCount(getRandomCount(true));
+                    
+                    filterBarHtml += `
+                        <label class="filter-value-item flex items-center gap-2.5 text-xs text-gray-700 cursor-pointer hover:text-gray-900 transition-colors"
+                               data-source="${cfg.source}" data-index="${idx}" data-value-name="${item.name.toLowerCase()}"
+                               onclick="toggleFilterValue('${cfg.source}', ${idx})"
+                               style="${isVisible ? '' : 'display:none'}">
+                            <span class="w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all ${isSelected ? 'bg-zinc-800 border-zinc-800' : 'border-gray-300 bg-white'}">
+                                ${isSelected ? '<i class="fas fa-check text-white text-[8px]"></i>' : ''}
+                            </span>
+                            <span class="flex-1 truncate ${isSelected ? 'font-semibold' : ''}">${item.name}</span>
+                            <span class="text-[10px] text-gray-400">(${count})</span>
+                        </label>
+                    `;
+                });
+                filterBarHtml += `</div>`;
+            } else if (displayType === 'Slider') {
+                filterBarHtml += `
+                    <div class="space-y-3 pt-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-gray-500 min-w-[30px]">$0</span>
+                            <div class="flex-1 relative">
+                                <div class="h-1.5 bg-gray-200 rounded-full">
+                                    <div class="h-1.5 bg-blue-500 rounded-full" style="width: 60%"></div>
+                                </div>
+                                <div class="absolute top-1/2 left-[60%] -translate-y-1/2 w-4 h-4 bg-white border-2 border-blue-500 rounded-full shadow cursor-pointer hover:scale-110 transition-transform"></div>
+                            </div>
+                            <span class="text-xs text-gray-500 min-w-[40px]">$200+</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-400">
+                            <span>Range: $0 - $200+</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            filterBarHtml += `</div></div>`;
+            storefrontFilterBar.innerHTML = filterBarHtml;
+
+            // Render products
+            renderProducts();
+            updateActiveFilters();
+        }
+
+        function renderProducts() {
+            let productsHtml = '';
+            productData.forEach(product => {
+                productsHtml += `
+                    <div class="product-card bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100">
+                        <div class="aspect-[3/4] bg-gray-100 overflow-hidden relative">
+                            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300">
+                            <button class="absolute top-3 right-3 w-8 h-8 bg-white rounded-full shadow flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors">
+                                <i class="far fa-heart text-sm"></i>
+                            </button>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="text-sm font-medium text-gray-900 mb-1 line-clamp-2">${product.name}</h3>
+                            <p class="text-base font-bold text-gray-900">$${product.price.toFixed(2)}</p>
+                            <div class="flex gap-1 mt-2 flex-wrap">
+                                ${product.tags.slice(0, 2).map(tag => `<span class="text-[10px] px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">${tag}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            storefrontGrid.innerHTML = productsHtml;
+            document.getElementById('storefront-product-count').textContent = `${productData.length} Products`;
+        }
+
+        function updateActiveFilters() {
+            let chipsHtml = '';
+            
+            if (storefrontState.selected.size > 0) {
+                chipsHtml += `<button onclick="clearAllFilters()" class="text-gray-900 font-medium mr-4 hover:underline text-sm">Clear All</button>`;
+            }
+
+            storefrontState.selected.forEach(key => {
+                const [source, idx] = key.split(':');
+                const data = getCurrentSourceData();
+                const item = data[parseInt(idx)];
+                if (item) {
+                    chipsHtml += `
+                        <div class="bg-gray-100 text-gray-800 text-xs px-3 py-1.5 rounded-full border border-gray-200 flex items-center gap-2 animate-fade-in">
+                            <span class="font-medium">${item.name}</span>
+                            <button onclick="toggleFilterValue('${source}', ${parseInt(idx)})" class="text-gray-400 hover:text-gray-600 transition-colors">
+                                <i class="fas fa-times text-[10px]"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            });
+
+            storefrontActiveFilters.innerHTML = chipsHtml;
+        }
+
+        // ============ EVENT HANDLERS ============
+        function toggleFilterValue(source, idx) {
+            const key = `${source}:${idx}`;
+            if (storefrontState.selected.has(key)) {
+                storefrontState.selected.delete(key);
+            } else {
+                if (getStorefrontConfig().mode === 'single') {
+                    storefrontState.selected.clear();
+                }
+                storefrontState.selected.add(key);
+            }
+            renderStorefront();
+        }
+
+        function clearAllFilters() {
+            storefrontState.selected.clear();
+            Object.keys(storefrontState.searchTerms).forEach(key => {
+                delete storefrontState.searchTerms[key];
+            });
+            renderStorefront();
+        }
+
+        function handleFilterSearch(source, term) {
+            storefrontState.searchTerms[source] = term;
+            
+            // Real-time filtering
+            const container = document.getElementById('filter-values-container');
+            if (container) {
+                const items = container.querySelectorAll('.filter-value-item[data-source="' + source + '"]');
+                const searchTerm = term.toLowerCase();
+                
+                items.forEach(item => {
+                    const valueName = item.dataset.valueName || '';
+                    const isVisible = !searchTerm || valueName.includes(searchTerm);
+                    
+                    if (isVisible) {
+                        item.style.display = '';
+                        item.classList.remove('hidden-by-search');
+                    } else {
+                        item.style.display = 'none';
+                        item.classList.add('hidden-by-search');
+                    }
+                });
+            }
+        }
+
+        function clearFilterSearch(source) {
+            storefrontState.searchTerms[source] = '';
+            
+            // Show ALL items immediately
+            const container = document.getElementById('filter-values-container');
+            if (container) {
+                const items = container.querySelectorAll('.filter-value-item[data-source="' + source + '"]');
+                items.forEach(item => {
+                    item.style.display = '';
+                    item.classList.remove('hidden-by-search');
+                });
+            }
+            
+            // Re-render to update UI state
+            renderStorefront();
+            
+            // Focus back to input
+            setTimeout(() => {
+                const input = document.getElementById(`filter-search-${source}`);
+                if (input) input.focus();
+            }, 50);
+        }
+
+        function toggleFilterSearchIcon(input, source) {
+            const clearIcon = document.getElementById(`filter-clear-${source}`);
+            const wrapper = input.closest('.sf-search-wrapper');
+            if (clearIcon && wrapper) {
+                if (input.value.length > 0) {
+                    clearIcon.classList.remove('hidden');
+                    wrapper.classList.add('has-value');
+                } else {
+                    clearIcon.classList.add('hidden');
+                    wrapper.classList.remove('has-value');
+                }
+            }
+        }
+
+        function handleCollectionSearch(term) {
+            const filteredProducts = term 
+                ? productData.filter(p => p.name.toLowerCase().includes(term.toLowerCase()) || 
+                                         p.tags.some(t => t.toLowerCase().includes(term.toLowerCase())))
+                : productData;
+            
+            document.getElementById('storefront-product-count').textContent = `${filteredProducts.length} Products`;
+            
+            document.querySelectorAll('#storefront-grid .product-card').forEach((card, idx) => {
+                const productName = productData[idx].name.toLowerCase();
+                const matches = !term || productName.includes(term.toLowerCase()) ||
+                               productData[idx].tags.some(t => t.toLowerCase().includes(term.toLowerCase()));
+                card.style.display = matches ? '' : 'none';
+            });
+        }
+
+        function clearCollectionSearch() {
+            const input = document.getElementById('collection-search');
+            if (input) {
+                input.value = '';
+                handleCollectionSearch('');
+                toggleCollectionSearchIcon(input);
+                input.focus();
+            }
+        }
+
+        function toggleCollectionSearchIcon(input) {
+            const clearIcon = document.getElementById('collection-clear-icon');
+            if (clearIcon) {
+                if (input.value.length > 0) {
+                    clearIcon.classList.remove('hidden');
+                } else {
+                    clearIcon.classList.add('hidden');
+                }
+            }
+        }
+
+        function showStorefront(show) {
+            setupView.classList.toggle('hidden', show);
+            storefrontView.classList.toggle('hidden', !show);
+            enterStorefrontBtn.classList.toggle('hidden', show);
+            backFilterBtn.classList.toggle('hidden', !show);
+            if (show) renderStorefront();
+        }
+
+        // ============ INITIALIZATION ============
+        function setSource(value) {
+            sourceSelect.value = value;
+            sourceDropdownLabel.textContent = value;
+            labelInput.value = value;
+            sourceDropdownMenu.classList.add('hidden');
+            
+            // Update selected state in dropdown
+            document.querySelectorAll('.source-option').forEach(btn => {
+                btn.classList.remove('selected', 'bg-eff6ff', 'text-blue-700');
+                if (btn.dataset.value === value) {
+                    btn.classList.add('selected', 'bg-eff6ff', 'text-blue-700');
+                }
+            });
+            
+            advancedOptions.classList.remove('hidden');
+            filterValuesSection.classList.remove('hidden');
+            
+            // Apply source-specific settings
+            updateDisplayTypeOptions(value);
+            updateSearchInFilterVisibility(value);
+            
+            // Reset search when changing source
+            previewSearchTerm = '';
+            
+            updatePreview();
+        }
+
+        function updateVisibility() {
+            updatePreview();
+        }
+
+        // Event listeners
+        sourceDropdownBtn.addEventListener('click', () => sourceDropdownMenu.classList.toggle('hidden'));
+        
+        document.querySelectorAll('.source-option:not([disabled])').forEach(btn => {
+            btn.addEventListener('click', () => setSource(btn.dataset.value));
+        });
+
+        document.addEventListener('click', e => { 
+            if (!sourceDropdownBtn.contains(e.target) && !sourceDropdownMenu.contains(e.target)) 
+                sourceDropdownMenu.classList.add('hidden'); 
+        });
+
+        displayTypeSelect.addEventListener('change', updateVisibility);
+        optionSelect.addEventListener('change', updatePreview);
+        labelInput.addEventListener('input', updatePreview);
+        searchInFilterCheckbox.addEventListener('change', updatePreview);
+
+        enterStorefrontBtn.addEventListener('click', () => showStorefront(true));
+        backFilterBtn.addEventListener('click', () => showStorefront(false));
+        document.getElementById('storefront-refresh').addEventListener('click', renderStorefront);
+        document.getElementById('save-btn').addEventListener('click', () => {
+            alert('Settings saved successfully!');
+            showStorefront(true);
+        });
+
+        // Initial state
+        advancedOptions.classList.add('hidden');
+        filterValuesSection.classList.add('hidden');
+        sourceDropdownLabel.textContent = sourceSelect.value;
+
+        // Auto-select Tag as default
+        setSource('Tag');
+    </script>
+</body>
+</html>
