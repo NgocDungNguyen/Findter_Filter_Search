@@ -47,13 +47,6 @@
         .animate-fade-in {
             animation: fadeIn 0.2s ease forwards;
         }
-        @keyframes slideDown {
-            from { opacity: 0; max-height: 0; }
-            to { opacity: 1; max-height: 30px; }
-        }
-        .clear-text-animate {
-            animation: slideDown 0.15s ease forwards;
-        }
         .preview-search-wrapper {
             position: relative;
         }
@@ -82,6 +75,10 @@
         }
         .preview-search-wrapper.has-value input {
             padding-right: 28px;
+        }
+        .preview-search-wrapper .clear-icon-inside:hover {
+            background: rgba(156, 163, 175, 0.4);
+            color: #374151;
         }
         .source-dropdown-group-title {
             font-size: 10px;
@@ -116,6 +113,13 @@
             pointer-events: none;
             position: absolute;
             visibility: hidden;
+        }
+        .storefront-clear-icon {
+            transition: all 0.15s ease;
+        }
+        .storefront-clear-icon:hover {
+            background-color: #d1d5db;
+            color: #1f2937;
         }
     </style>
 </head>
@@ -515,7 +519,7 @@
                 <div class="ml-4 space-y-2 preview-content">
             `;
 
-            // Search bar if enabled - WITH CLEAR FUNCTIONALITY
+            // Search bar if enabled - ONLY X ICON INSIDE, NO CLEAR ALL TEXT
             if (showSearchBar) {
                 const hasValue = previewSearchTerm && previewSearchTerm.length > 0;
                 html += `
@@ -530,14 +534,6 @@
                                 <i class="fas fa-times"></i>
                             </span>
                         </div>
-                        ${hasValue ? `
-                            <div class="flex justify-end mt-1 clear-text-animate">
-                                <button onclick="clearPreviewSearch()" class="text-[10px] text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
-                                    <span>Clear all</span>
-                                    <i class="fas fa-times text-[8px]"></i>
-                                </button>
-                            </div>
-                        ` : ''}
                     </div>
                 `;
             }
@@ -676,7 +672,7 @@
                 input.value = '';
             }
             
-            // Show ALL items immediately - this is the fix!
+            // Show ALL items immediately
             applyPreviewFilter('');
             
             // Update UI state
@@ -720,7 +716,7 @@
                         <input type="text" id="collection-search" placeholder="Search in this Collection" 
                                class="w-full border border-gray-300 rounded-lg py-2.5 pl-10 pr-10 text-sm bg-white search-input"
                                oninput="handleCollectionSearch(this.value); toggleCollectionSearchIcon(this)">
-                        <span id="collection-clear-icon" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer text-gray-500 hover:bg-gray-300 transition-colors hidden" onclick="clearCollectionSearch()">
+                        <span id="collection-clear-icon" class="storefront-clear-icon absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer text-gray-500 ${!storefrontState.searchTerms['collection'] ? 'hidden' : ''}" onclick="clearCollectionSearch()">
                             <i class="fas fa-times text-xs"></i>
                         </span>
                     </div>
@@ -730,7 +726,7 @@
                         <div class="text-sm font-semibold text-gray-900 mb-3">${cfg.label}</div>
             `;
 
-            // Add search bar in filter if enabled and allowed
+            // Add search bar in filter if enabled and allowed - ONLY X ICON INSIDE
             const showFilterSearch = cfg.searchInFilter && !noSearchInFilterSources.includes(cfg.source);
             
             if (showFilterSearch) {
@@ -745,20 +741,12 @@
                                    value="${currentSearchTerm}"
                                    class="w-full border border-gray-200 rounded-md py-2 pl-8 pr-8 text-xs bg-gray-50 placeholder-gray-400 search-input"
                                    oninput="handleFilterSearch('${cfg.source}', this.value); toggleFilterSearchIcon(this, '${cfg.source}')">
-                            <span class="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer text-gray-500 hover:bg-gray-300 transition-colors ${hasValue ? '' : 'hidden'}" 
+                            <span class="storefront-clear-icon absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer text-gray-500 ${hasValue ? '' : 'hidden'}" 
                                   id="filter-clear-${cfg.source}"
                                   onclick="clearFilterSearch('${cfg.source}')">
                                 <i class="fas fa-times text-[10px]"></i>
                             </span>
                         </div>
-                        ${hasValue ? `
-                            <div class="flex justify-end mt-1.5 clear-text-animate">
-                                <button onclick="clearFilterSearch('${cfg.source}')" class="text-[10px] text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
-                                    <span>Clear all</span>
-                                    <i class="fas fa-times text-[8px]"></i>
-                                </button>
-                            </div>
-                        ` : ''}
                     </div>
                 `;
             }
@@ -945,6 +933,9 @@
                     }
                 });
             }
+            
+            // Update clear icon visibility
+            toggleFilterSearchIcon(document.getElementById(`filter-search-${source}`), source);
         }
 
         function clearFilterSearch(source) {
@@ -973,18 +964,20 @@
         function toggleFilterSearchIcon(input, source) {
             const clearIcon = document.getElementById(`filter-clear-${source}`);
             const wrapper = input.closest('.sf-search-wrapper');
-            if (clearIcon && wrapper) {
+            if (clearIcon) {
                 if (input.value.length > 0) {
                     clearIcon.classList.remove('hidden');
-                    wrapper.classList.add('has-value');
+                    if (wrapper) wrapper.classList.add('has-value');
                 } else {
                     clearIcon.classList.add('hidden');
-                    wrapper.classList.remove('has-value');
+                    if (wrapper) wrapper.classList.remove('has-value');
                 }
             }
         }
 
         function handleCollectionSearch(term) {
+            storefrontState.searchTerms['collection'] = term;
+            
             const filteredProducts = term 
                 ? productData.filter(p => p.name.toLowerCase().includes(term.toLowerCase()) || 
                                          p.tags.some(t => t.toLowerCase().includes(term.toLowerCase())))
@@ -998,6 +991,9 @@
                                productData[idx].tags.some(t => t.toLowerCase().includes(term.toLowerCase()));
                 card.style.display = matches ? '' : 'none';
             });
+            
+            // Update collection clear icon
+            toggleCollectionSearchIcon(document.getElementById('collection-search'));
         }
 
         function clearCollectionSearch() {
@@ -1005,7 +1001,6 @@
             if (input) {
                 input.value = '';
                 handleCollectionSearch('');
-                toggleCollectionSearchIcon(input);
                 input.focus();
             }
         }
